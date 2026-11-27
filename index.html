@@ -3,109 +3,329 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Elevador Seguro</title>
+  <title>Elevador Seguro | Central de ocorrências de elevadores</title>
+  <meta name="description" content="Central que registra, prioriza e despacha ocorrências de elevadores, e conversa com quem fica preso até o técnico chegar.">
+  <meta name="theme-color" content="#1b2128">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='50' fill='%231b2128'/><path d='M50 20 32 44h36zM50 80 32 56h36z' fill='%23ffb627'/></svg>">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <style>
-    /* Cores do projeto */
+    /* =========================================================
+       Elevador Seguro · identidade "painel de elevador"
+       aço escovado, visor de LED âmbar, botões de chamada redondos
+       ========================================================= */
     :root {
-      --azul-escuro: #0b1f3a;
-      --azul: #1d4ed8;
-      --azul-claro: #dbeafe;
-      --fundo: #e4ebf5;
-      --borda: #cbd5e1;
-      --vermelho: #dc2626;
-      --laranja: #ea580c;
-      --amarelo: #ca8a04;
-      --verde: #16a34a;
-      --roxo: #7c3aed;
-      --cinza: #64748b;
+      /* paleta */
+      --grafite: #1b2128;      /* casa de máquinas, painéis escuros */
+      --grafite-2: #262e37;
+      --aco: #e7eaed;          /* fundo, aço escovado */
+      --aco-escuro: #c9cfd5;   /* bordas, chapas */
+      --ambar: #ffb627;        /* LED do visor de andar */
+      --alarme: #d7263d;       /* emergência */
+      --operante: #2a9d55;     /* elevador ok */
+      --tinta: #1b2128;
+      --tinta-suave: #56606b;
+
+      /* nomes antigos usados pelo JavaScript do painel */
+      --vermelho: var(--alarme);
+      --laranja: #e8710a;
+      --amarelo: #c99400;
+      --verde: var(--operante);
+      --roxo: #5b5fc7;
+      --cinza: #6b7480;
+      --azul: #2f5d8a;
+
+      --raio: 6px;
+      --fonte-titulo: "Barlow Condensed", "Arial Narrow", sans-serif;
+      --fonte-texto: "Barlow", system-ui, sans-serif;
+      --fonte-led: "Share Tech Mono", ui-monospace, monospace;
     }
 
-    body { font-family: "Inter", sans-serif; background: var(--fundo); color: #0f172a; }
+    html { background: var(--aco); }
+    body {
+      font-family: var(--fonte-texto); font-size: 1.0625rem; line-height: 1.55; color: var(--tinta);
+      background-color: var(--aco);
+      /* escovado sutil, como chapa de inox */
+      background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.22) 0 1px, transparent 1px 4px);
+      min-height: 100vh; -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3 { font-family: var(--fonte-titulo); font-weight: 700; letter-spacing: .005em; line-height: 1.05; }
+    p { max-width: 68ch; }
+    a { color: var(--azul); }
+    :focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; }
 
-    /* Topo com o nome e o menu */
-    .topo { background: linear-gradient(135deg, #0b1f3a, #1e3a8a); color: white; padding: 28px 0 0; border-bottom: 4px solid var(--laranja); }
-    .topo h1 { font-weight: 800; font-size: 1.7rem; margin: 0; }
-    .topo p { color: #cbd5e1; margin: 4px 0 20px; }
-    .menu { display: flex; gap: 4px; flex-wrap: wrap; }
+    /* ---------- Topo ---------- */
+    .topo { background: var(--grafite); color: #fff; border-bottom: 3px solid #000; }
+    .topo .container { display: flex; align-items: center; gap: 24px; min-height: 72px; flex-wrap: wrap; }
+    .marca { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; }
+    .marca-botao {
+      width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+      background: radial-gradient(circle at 35% 30%, #3a444f, #141a20); border: 2px solid #4a5561;
+      box-shadow: 0 0 0 3px #0f1418, 0 0 14px rgba(255,182,39,.35);
+    }
+    .marca-botao svg { width: 18px; height: 18px; }
+    .marca h1 { font-size: 1.7rem; margin: 0; text-transform: none; }
+    .marca small { display: block; font-family: var(--fonte-texto); font-size: .8rem; color: #9aa5b1; font-weight: 500; margin-top: 2px; }
+
+    .menu { display: flex; gap: 6px; margin-left: auto; overflow-x: auto; scrollbar-width: none; padding: 12px 0; }
+    .menu::-webkit-scrollbar { display: none; }
     .menu button {
-      background: none; border: none; color: #cbd5e1; padding: 12px 18px;
-      font-weight: 600; border-radius: 12px 12px 0 0;
+      background: transparent; color: #c3ccd5; border: 1px solid transparent; border-radius: 999px;
+      padding: 8px 16px; font-weight: 600; font-size: .95rem; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 8px;
     }
-    .menu button:hover { color: white; background: rgba(255, 255, 255, .08); }
-    .menu button.ativo { background: var(--fundo); color: var(--azul-escuro); }
+    .menu button::before {
+      content: ""; width: 8px; height: 8px; border-radius: 50%; background: #45505c; flex-shrink: 0;
+    }
+    .menu button:hover { color: #fff; border-color: #3a4450; }
+    .menu button.ativo { color: #fff; background: var(--grafite-2); border-color: #3a4450; }
+    .menu button.ativo::before { background: var(--ambar); box-shadow: 0 0 8px var(--ambar); }
 
-    /* Cartões brancos com borda e uma faixa colorida em cima */
+    main.container { padding-top: 40px; padding-bottom: 56px; }
+
+    /* ---------- Peças básicas ---------- */
+    .chapa {
+      background: #fff; border: 1px solid var(--aco-escuro); border-radius: var(--raio);
+      padding: 24px; height: 100%;
+    }
+    .chapa h2 { font-size: 1.6rem; margin-bottom: 10px; }
+    .chapa-escura { background: var(--grafite); color: #e6ebf0; border-color: #000; }
+    .chapa-escura .legenda { color: #9aa5b1; }
+
+    /* o JavaScript desenha "cartao" no painel; vira uma chapa com faixa de cor em cima */
     .cartao {
-      background: white; border: 1px solid var(--borda); border-top: 5px solid var(--azul);
-      border-radius: 16px; padding: 22px; box-shadow: 0 6px 18px rgba(15, 23, 42, .07); height: 100%;
+      background: #fff; border: 1px solid var(--aco-escuro); border-top: 4px solid var(--azul);
+      border-radius: var(--raio); padding: 20px 22px; height: 100%;
     }
-    .cartao h2 { font-size: 1.1rem; font-weight: 800; margin-bottom: 12px; }
-    .borda-vermelha { border-top-color: var(--vermelho); }
-    .borda-laranja { border-top-color: var(--laranja); }
-    .borda-verde { border-top-color: var(--verde); }
-    .borda-roxa { border-top-color: var(--roxo); }
-    .legenda { color: var(--cinza); font-size: .92rem; }
+    .cartao h2 { font-size: 1.5rem; margin-bottom: 12px; }
+    .legenda { color: var(--tinta-suave); font-size: .95rem; }
 
-    /* Caixa de explicação no começo de cada tela */
-    .intro {
-      background: white; border: 1px solid var(--borda); border-left: 6px solid var(--azul);
-      border-radius: 12px; padding: 16px 20px; margin-bottom: 18px;
-    }
-    .intro h2 { font-size: 1.25rem; font-weight: 800; margin-bottom: 6px; }
-    .intro p { margin: 0; color: #334155; }
+    .titulo-secao { display: flex; align-items: baseline; gap: 16px; margin: 0 0 20px; }
+    .titulo-secao h2 { font-size: clamp(2rem, 4vw, 2.75rem); margin: 0; }
+    .titulo-secao p { margin: 0; color: var(--tinta-suave); }
 
-    /* Faixa de destaque da tela inicial */
-    .destaque {
-      background: linear-gradient(135deg, #1d4ed8, #7c3aed); color: white;
-      border-radius: 18px; padding: 28px; margin-bottom: 18px;
-    }
-    .destaque h2 { font-weight: 800; font-size: 1.5rem; }
-    .destaque p { color: #e0e7ff; margin-bottom: 0; max-width: 820px; }
+    .btn { border-radius: 999px; font-weight: 600; padding: .55rem 1.25rem; }
+    .btn-sm { padding: .3rem .85rem; font-size: .85rem; }
+    .btn-primary { background: var(--grafite); border-color: var(--grafite); }
+    .btn-primary:hover, .btn-primary:focus { background: #000; border-color: #000; }
+    .btn-success { background: var(--operante); border-color: var(--operante); }
+    .btn-danger { background: var(--alarme); border-color: var(--alarme); }
+    .btn-ambar { background: var(--ambar); color: var(--grafite); border: none; }
+    .btn-ambar:hover { background: #ffc54f; color: var(--grafite); }
+    .btn-contorno { background: transparent; color: #fff; border: 1px solid #56616d; }
+    .btn-contorno:hover { background: var(--grafite-2); color: #fff; border-color: #7b8794; }
 
-    /* Bolinha com o número de cada passo */
-    .passo-numero {
-      width: 38px; height: 38px; border-radius: 50%; color: white;
-      display: grid; place-items: center; font-weight: 800; margin-bottom: 10px;
-    }
-
-    /* Etiquetas de prioridade */
-    .nivel { padding: 4px 12px; border-radius: 99px; font-size: .8rem; font-weight: 700; color: white; white-space: nowrap; }
-    .Crítica { background: var(--vermelho); }
+    /* ---------- Etiquetas de prioridade (classes usadas pelo JS) ---------- */
+    .nivel { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; color: #fff; white-space: nowrap; }
+    .Crítica { background: var(--alarme); }
     .Alta { background: var(--laranja); }
     .Média { background: var(--amarelo); }
     .Baixa { background: var(--cinza); }
 
-    /* Números grandes do painel */
-    .numero { font-size: 2.4rem; font-weight: 800; line-height: 1; }
-
-    /* Barras do painel */
-    .barra { height: 12px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin: 4px 0 14px; }
-    .barra div { height: 100%; border-radius: 99px; }
-
-    /* Prévia da prioridade no formulário */
-    .previa { background: var(--azul-claro); border: 1px dashed var(--azul); border-radius: 12px; padding: 14px; text-align: center; }
-    .previa strong { font-size: 2rem; font-weight: 800; display: block; }
-
-    /* Cabine e conversa */
-    .cabine {
-      width: 120px; height: 150px; margin: 0 auto 16px; border-radius: 10px;
-      border: 5px solid #94a3b8; background: #e2e8f0; position: relative;
+    /* =========================================================
+       HERO: o painel de chamada
+       ========================================================= */
+    .hero {
+      background: var(--grafite); color: #fff; border-radius: 10px; overflow: hidden;
+      display: grid; grid-template-columns: 1.25fr .75fr; margin-bottom: 48px;
+      border: 1px solid #000; box-shadow: 0 24px 48px -24px rgba(27,33,40,.55);
     }
-    .cabine::after { content: ""; position: absolute; left: 50%; top: 10px; bottom: 10px; border-left: 3px solid #94a3b8; }
-    .cabine.travada { border-color: var(--vermelho); background: #fee2e2; animation: piscar 1s infinite; }
-    @keyframes piscar { 50% { box-shadow: 0 0 0 10px rgba(220, 38, 38, .15); } }
+    .hero-texto { padding: 56px 48px; }
+    .hero h2 { font-size: clamp(2.6rem, 6vw, 4.6rem); margin: 0 0 18px; line-height: .95; }
+    .hero p { color: #c3ccd5; font-size: 1.1rem; margin-bottom: 28px; }
+    .hero-acoes { display: flex; gap: 12px; flex-wrap: wrap; }
 
-    .conversa { height: 330px; overflow-y: auto; background: var(--azul-escuro); border-radius: 14px; padding: 16px; border: 3px solid #1e3a8a; }
-    .fala { max-width: 80%; padding: 10px 14px; border-radius: 14px; margin-bottom: 10px; font-size: .95rem; }
-    .fala small { display: block; font-weight: 700; font-size: .7rem; text-transform: uppercase; opacity: .7; }
-    .cabine-fala { background: #1e40af; color: white; }
-    .porteiro-fala { background: #166534; color: white; }
-    .passageiro-fala { background: white; margin-left: auto; }
-    .sistema-fala { color: #fbbf24; font-size: .85rem; text-align: center; max-width: 100%; }
+    .placa {
+      /* chapa de inox ao lado da porta do elevador */
+      background: linear-gradient(135deg, #b9c0c7, #e5e8eb 45%, #aab2ba);
+      background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.25) 0 1px, transparent 1px 3px),
+                        linear-gradient(135deg, #b5bcc3, #e3e7ea 45%, #a7afb7);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+      padding: 40px 24px; border-left: 1px solid #000;
+    }
+    .visor-led {
+      width: 100%; max-width: 230px; background: #0b0d0f; border: 3px solid #4b545d; border-radius: 6px;
+      padding: 14px 10px 10px; text-align: center; box-shadow: inset 0 0 22px rgba(0,0,0,.9);
+    }
+    .visor-led .andar {
+      font-family: var(--fonte-led); font-size: 4.4rem; line-height: 1; color: var(--ambar);
+      text-shadow: 0 0 10px rgba(255,182,39,.75), 0 0 2px #fff3d1; display: flex; align-items: center; justify-content: center; gap: 12px;
+    }
+    .visor-led .seta { font-size: 2rem; }
+    .visor-led .status {
+      font-family: var(--fonte-led); font-size: .95rem; color: rgba(255,182,39,.8); margin-top: 6px; min-height: 1.4em;
+    }
+    .visor-led.alarme .andar, .visor-led.alarme .status { color: #ff4d5e; text-shadow: 0 0 10px rgba(255,77,94,.8); }
+    .visor-led.alarme .andar { animation: pisca 1s steps(2) infinite; }
+    @keyframes pisca { 50% { opacity: .35; } }
 
-    .rodape { text-align: center; color: var(--cinza); font-size: .85rem; padding: 10px 0 30px; }
+    .botoes-chamada { display: flex; flex-direction: column; gap: 14px; }
+    .botao-chamada {
+      width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
+      background: radial-gradient(circle at 35% 30%, #f4f6f8, #9aa3ac); border: 3px solid #737d87;
+      box-shadow: inset 0 -3px 6px rgba(0,0,0,.25), 0 2px 0 #fff;
+    }
+    .botao-chamada svg { width: 20px; height: 20px; }
+    .botao-chamada.aceso { box-shadow: inset 0 -3px 6px rgba(0,0,0,.25), 0 0 0 3px var(--ambar), 0 0 18px rgba(255,182,39,.8); }
+    .botao-chamada.aceso svg path { fill: var(--ambar); }
+    .hero .placa-legenda { font-size: .9rem; font-weight: 600; color: #2b333c; text-align: center; max-width: 220px; margin: 0; }
+
+    /* ---------- Problema x solução ---------- */
+    .contraste { display: grid; grid-template-columns: 1fr 1fr; border-top: 2px solid var(--grafite); margin-bottom: 56px; }
+    .contraste > div { padding: 24px 32px 8px 0; }
+    .contraste > div + div { padding-left: 32px; border-left: 1px solid var(--aco-escuro); }
+    .contraste h3 { font-size: 1.9rem; margin-bottom: 10px; }
+    .contraste ul { padding-left: 1.1rem; margin: 0; }
+    .contraste li { margin-bottom: 6px; }
+    .contraste li::marker { color: var(--alarme); }
+    .contraste .solucao li::marker { color: var(--operante); }
+
+    /* ---------- Passos como botões de andar ---------- */
+    .andares { list-style: none; padding: 0; margin: 0 0 56px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; position: relative; }
+    .andares::before { content: ""; position: absolute; top: 30px; left: 12%; right: 12%; height: 2px; background: var(--aco-escuro); }
+    .andares li { position: relative; padding: 0 16px; text-align: center; }
+    .andares .botao-andar {
+      width: 60px; height: 60px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center;
+      font-family: var(--fonte-led); font-size: 1.6rem; color: var(--ambar); background: var(--grafite);
+      border: 3px solid #4b545d; box-shadow: 0 0 0 5px var(--aco), 0 0 14px rgba(255,182,39,.35); position: relative;
+    }
+    .andares h3 { font-size: 1.5rem; margin-bottom: 6px; }
+    .andares p { font-size: .95rem; color: var(--tinta-suave); margin: 0 auto; max-width: 30ch; }
+
+    /* ---------- Tabela de pontos ---------- */
+    .tabela-pontos { width: 100%; border-collapse: collapse; margin: 8px 0 14px; }
+    .tabela-pontos td { padding: 9px 0; border-bottom: 1px solid #edf0f2; }
+    .tabela-pontos td:last-child { text-align: right; font-family: var(--fonte-led); font-size: 1.15rem; }
+    .tabela-pontos tr.extra td { color: var(--alarme); font-weight: 600; }
+    .tabela-pontos tr.extra.parado td { color: var(--laranja); }
+    .escala { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+
+    .lista-preso { counter-reset: p; list-style: none; padding: 0; margin: 0 0 14px; }
+    .lista-preso li { counter-increment: p; position: relative; padding: 0 0 12px 40px; }
+    .lista-preso li::before {
+      content: counter(p); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%;
+      display: grid; place-items: center; font-family: var(--fonte-led); font-size: .95rem;
+      background: #2b1418; color: #ff6b7a; border: 1px solid #5a2028;
+    }
+
+    .roteiro { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: start; margin-top: 24px; }
+    .roteiro h2 { font-size: 1.9rem; margin: 0; }
+    .roteiro ol { margin: 0; padding-left: 1.2rem; }
+    .roteiro li { margin-bottom: 6px; }
+
+    .rodape { color: var(--tinta-suave); font-size: .9rem; padding-top: 32px; margin-top: 40px; border-top: 1px solid var(--aco-escuro); max-width: none; }
+
+    /* =========================================================
+       Ocorrências
+       ========================================================= */
+    .form-label { font-weight: 600; font-size: .9rem; margin-bottom: 4px; }
+    .form-select, .form-control { border-radius: var(--raio); border-color: var(--aco-escuro); background-color: #fbfcfc; }
+    .form-select:focus, .form-control:focus { border-color: var(--grafite); box-shadow: 0 0 0 .2rem rgba(255,182,39,.45); }
+    .form-check-input:checked { background-color: var(--grafite); border-color: var(--grafite); }
+
+    .previa {
+      background: #0b0d0f; border: 3px solid #4b545d; border-radius: var(--raio); padding: 14px; text-align: center; color: #9aa5b1;
+      box-shadow: inset 0 0 18px rgba(0,0,0,.9);
+    }
+    .previa .legenda { color: #9aa5b1; font-size: .85rem; }
+    .previa strong {
+      display: block; font-family: var(--fonte-led); font-weight: 400; font-size: 3rem; line-height: 1.1; color: var(--ambar);
+      text-shadow: 0 0 10px rgba(255,182,39,.6);
+    }
+
+    .table { --bs-table-bg: transparent; margin-bottom: 0; }
+    .table thead th { font-size: .85rem; font-weight: 600; color: var(--tinta-suave); border-bottom: 2px solid var(--grafite); }
+    .table td { border-color: #edf0f2; }
+
+    /* =========================================================
+       Painel
+       ========================================================= */
+    .numero { font-family: var(--fonte-led); font-size: 3.2rem; line-height: 1; }
+    .barra { height: 10px; background: #edf0f2; border-radius: 2px; overflow: hidden; margin: 6px 0 16px; }
+    .barra div { height: 100%; border-radius: 2px; }
+
+    /* =========================================================
+       Passageiro preso
+       ========================================================= */
+    .faixa-risco {
+      height: 14px; border-radius: 3px; margin-bottom: 20px;
+      background: repeating-linear-gradient(-45deg, #f2c200 0 16px, #1b2128 16px 32px);
+    }
+    .poco { width: 190px; margin: 6px auto 16px; }
+    .poco .visor-led { max-width: 150px; margin: 0 auto 10px; padding: 8px 6px 6px; }
+    .poco .visor-led .andar { font-size: 2.2rem; }
+    .poco .visor-led .andar::before { content: "▲ 4"; }
+    .poco:has(.cabine.travada) .visor-led .andar::before { content: "4|5"; }
+    .poco:has(.cabine.travada) .visor-led .andar { color: #ff4d5e; text-shadow: 0 0 10px rgba(255,77,94,.8); animation: pisca 1s steps(2) infinite; }
+
+    .cabine {
+      width: 190px; height: 230px; margin: 0 auto; display: flex; position: relative;
+      border: 10px solid #59636d; border-bottom: 0; border-radius: 4px 4px 0 0;
+      background: #2d353e;
+    }
+    .porta {
+      flex: 1; border-right: 1px solid #6c7680;
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,.18) 0 1px, transparent 1px 4px),
+                  linear-gradient(90deg, #8f99a3, #cfd5da 45%, #9aa3ac);
+    }
+    .porta + .porta { border-right: 0; border-left: 1px solid #e8ecef; }
+    .soleira { width: 190px; height: 10px; margin: 0 auto; background: #343c45; border-radius: 0 0 4px 4px; }
+    .cabine.travada { border-color: var(--alarme); box-shadow: 0 0 0 4px rgba(215,38,61,.18); animation: alerta 1.2s infinite; }
+    @keyframes alerta { 50% { box-shadow: 0 0 0 12px rgba(215,38,61,.08); } }
+
+    #estado {
+      display: inline-block; font-weight: 600; font-size: .95rem; padding: 4px 14px; border-radius: 999px;
+      background: #e3f4e9; color: #1d6b3c; margin: 14px 0 18px;
+    }
+    .poco:has(.cabine.travada) + #estado { background: #fbe3e6; color: #a1182b; }
+
+    .conversa {
+      height: 400px; overflow-y: auto; border-radius: var(--raio); padding: 18px;
+      background: var(--grafite); border: 1px solid #000; box-shadow: inset 0 2px 14px rgba(0,0,0,.45);
+    }
+    .conversa > p { color: #9aa5b1 !important; }
+    .fala { max-width: 78%; padding: 10px 14px; border-radius: 14px; margin-bottom: 10px; font-size: .98rem; line-height: 1.4; animation: chega .2s ease-out; }
+    .fala small { display: block; font-weight: 600; font-size: .78rem; opacity: .75; margin-bottom: 2px; }
+    .cabine-fala { background: #33414f; color: #fff; border-bottom-left-radius: 4px; border-left: 3px solid var(--ambar); }
+    .porteiro-fala { background: #1f4d34; color: #fff; border-bottom-left-radius: 4px; border-left: 3px solid #4ade80; }
+    .passageiro-fala { background: #fff; color: var(--tinta); margin-left: auto; border-bottom-right-radius: 4px; }
+    .sistema-fala {
+      max-width: 100%; text-align: center; font-family: var(--fonte-led); font-size: .9rem; color: var(--ambar);
+      background: transparent; border-top: 1px dashed rgba(255,182,39,.35); border-bottom: 1px dashed rgba(255,182,39,.35); border-radius: 0;
+    }
+    @keyframes chega { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .grupo-falas { margin-top: 14px; }
+    .grupo-falas .legenda { margin-bottom: 6px; }
+    .grupo-falas .btn { margin: 0 4px 6px 0; }
+
+    /* ---------- Responsivo ---------- */
+    @media (max-width: 991px) {
+      .hero { grid-template-columns: 1fr; }
+      .placa { border-left: 0; border-top: 1px solid #000; flex-direction: row; flex-wrap: wrap; }
+      .andares { grid-template-columns: 1fr 1fr; row-gap: 32px; }
+      .andares::before { display: none; }
+    }
+    @media (max-width: 767px) {
+      .topo .container { gap: 0; padding-top: 12px; }
+      .menu { margin-left: 0; width: 100%; padding-top: 0; }
+      .hero-texto { padding: 36px 24px; }
+      .contraste { grid-template-columns: 1fr; }
+      .contraste > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--aco-escuro); }
+      .andares { grid-template-columns: 1fr; }
+      .andares li { display: grid; grid-template-columns: 60px 1fr; gap: 0 16px; text-align: left; }
+      .andares .botao-andar { margin: 0; grid-row: span 2; }
+      .andares p { margin: 0; }
+      .roteiro { grid-template-columns: 1fr; gap: 10px; }
+      .titulo-secao { flex-direction: column; gap: 6px; }
+      .fala { max-width: 92%; }
+      .conversa { height: 340px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -113,9 +333,16 @@
   <!-- ================= TOPO E MENU ================= -->
   <header class="topo">
     <div class="container">
-      <h1>Elevador Seguro</h1>
-      <p>Central de ocorrências de elevadores · Challenge 2026</p>
-      <nav class="menu">
+      <div class="marca">
+        <span class="marca-botao" aria-hidden="true">
+          <svg viewBox="0 0 20 20"><path d="M10 2 4 9h12zM10 18 4 11h12z" fill="#ffb627"/></svg>
+        </span>
+        <div>
+          <h1>Elevador Seguro</h1>
+          <small>Central de ocorrências de elevadores, Challenge 2026</small>
+        </div>
+      </div>
+      <nav class="menu" aria-label="Telas do sistema">
         <button class="ativo" onclick="mostrarTela('inicio', this)">Como funciona</button>
         <button onclick="mostrarTela('ocorrencias', this)">Ocorrências</button>
         <button onclick="mostrarTela('painel', this)">Painel</button>
@@ -124,111 +351,114 @@
     </div>
   </header>
 
-  <main class="container py-4">
+  <main class="container">
 
     <!-- ================= TELA 1: COMO FUNCIONA ================= -->
     <section id="inicio" class="tela">
 
-      <div class="destaque">
-        <h2>Toda ocorrência registrada, priorizada e resolvida</h2>
-        <p>O Elevador Seguro é uma central que organiza os problemas de elevadores de vários prédios num só lugar.
-          Ela decide o que é mais urgente, manda o técnico certo e mostra para a gestão onde estão os problemas.
-          E, quando alguém fica preso, o próprio elevador avisa e conversa com quem está dentro.</p>
+      <div class="hero">
+        <div class="hero-texto">
+          <h2>Ninguém fica preso sozinho.</h2>
+          <p>O Elevador Seguro junta num só lugar os problemas de elevadores de vários prédios. Ele decide o que é mais urgente,
+            manda o técnico certo e mostra à gestão onde estão os problemas. Quando alguém fica preso, o próprio elevador avisa
+            e conversa com quem está dentro.</p>
+          <div class="hero-acoes">
+            <button class="btn btn-ambar" onclick="document.querySelectorAll('.menu button')[3].click()">Simular passageiro preso</button>
+            <button class="btn btn-contorno" onclick="document.querySelectorAll('.menu button')[1].click()">Registrar uma ocorrência</button>
+          </div>
+        </div>
+
+        <div class="placa" aria-hidden="true">
+          <div class="visor-led" id="hero-visor">
+            <div class="andar"><span class="seta" id="hero-seta">▲</span><span id="hero-andar">1</span></div>
+            <div class="status" id="hero-status">em movimento</div>
+          </div>
+          <div class="botoes-chamada">
+            <span class="botao-chamada aceso" id="hero-subir"><svg viewBox="0 0 20 20"><path d="M10 3 3 13h14z" fill="#59636d"/></svg></span>
+            <span class="botao-chamada"><svg viewBox="0 0 20 20"><path d="M10 17 3 7h14z" fill="#59636d"/></svg></span>
+          </div>
+          <p class="placa-legenda" id="hero-legenda">Elevador A, Ed. Aurora</p>
+        </div>
       </div>
 
-      <div class="row g-3 mb-3">
-        <div class="col-lg-6"><div class="cartao borda-vermelha">
-          <h2>A situação hoje</h2>
-          <p>Quando um elevador dá problema, o aviso chega de muitos jeitos: telefone, mensagem, recado na portaria.
+      <div class="contraste">
+        <div>
+          <h3>Como é hoje</h3>
+          <p>Quando um elevador dá problema, o aviso chega por telefone, mensagem ou recado na portaria.
             Nada fica registrado num lugar só, e fica difícil saber o que atender primeiro.</p>
-          <ul class="mb-0">
+          <ul>
             <li>Um pedido simples pode passar na frente de uma pessoa presa.</li>
             <li>O técnico não sabe qual chamado é o mais urgente.</li>
             <li>Quem está preso não sabe se alguém percebeu, e entra em pânico.</li>
             <li>A gestão não tem números para decidir onde investir em manutenção.</li>
           </ul>
-        </div></div>
-
-        <div class="col-lg-6"><div class="cartao borda-verde">
-          <h2>Para que serve</h2>
-          <p>O sistema junta tudo num lugar só e segue sempre as mesmas regras. Cada pessoa usa uma parte:</p>
-          <ul class="mb-0">
+        </div>
+        <div class="solucao">
+          <h3>Com o Elevador Seguro</h3>
+          <p>Tudo fica num lugar só e segue sempre as mesmas regras. Cada pessoa usa uma parte:</p>
+          <ul>
             <li><b>Atendente da central:</b> registra a ocorrência e acompanha a fila.</li>
             <li><b>Técnico:</b> recebe a ocorrência mais urgente quando está livre.</li>
             <li><b>Porteiro:</b> recebe o alerta e conversa com quem está preso.</li>
             <li><b>Gestão:</b> vê no painel quais problemas e quais prédios mais aparecem.</li>
           </ul>
-        </div></div>
+        </div>
       </div>
 
-      <div class="intro">
-        <h2>Como funciona, passo a passo</h2>
-        <p>Toda ocorrência passa pelas mesmas quatro etapas. Cada etapa tem uma tela no menu lá em cima.</p>
+      <div class="titulo-secao">
+        <h2>Do chamado ao conserto</h2>
+        <p>Toda ocorrência passa pelas mesmas quatro etapas. Cada uma tem uma tela no menu.</p>
       </div>
+      <ol class="andares">
+        <li><span class="botao-andar">1</span><h3>Registrar</h3>
+          <p>Na tela Ocorrências, o atendente informa prédio, elevador, andar e tipo do problema, e marca se alguém passa mal e se o elevador está parado.</p></li>
+        <li><span class="botao-andar">2</span><h3>Priorizar</h3>
+          <p>O sistema soma pontos de urgência e dá um nível: Crítica, Alta, Média ou Baixa. Ninguém decide no olho.</p></li>
+        <li><span class="botao-andar">3</span><h3>Despachar</h3>
+          <p>A fila fica em ordem de pontos. Um clique manda o primeiro técnico livre. Ao concluir, ele fica livre de novo.</p></li>
+        <li><span class="botao-andar">4</span><h3>Acompanhar</h3>
+          <p>O Painel mostra o que está esperando, em atendimento e concluído, e quais tipos e prédios aparecem mais.</p></li>
+      </ol>
 
-      <div class="row g-3 mb-3">
-        <div class="col-md-6 col-xl-3"><div class="cartao">
-          <div class="passo-numero" style="background: var(--azul)">1</div><h2>Registrar</h2>
-          <p class="legenda mb-0">Na tela <b>Ocorrências</b>, o atendente informa o prédio, o elevador, o andar e o tipo do problema.
-            Também marca se alguém está passando mal e se o elevador está parado.</p>
-        </div></div>
-        <div class="col-md-6 col-xl-3"><div class="cartao borda-laranja">
-          <div class="passo-numero" style="background: var(--laranja)">2</div><h2>Priorizar</h2>
-          <p class="legenda mb-0">O sistema soma pontos de urgência e dá um nível: Crítica, Alta, Média ou Baixa.
-            Assim ninguém precisa decidir "no olho" o que é mais grave.</p>
-        </div></div>
-        <div class="col-md-6 col-xl-3"><div class="cartao borda-verde">
-          <div class="passo-numero" style="background: var(--verde)">3</div><h2>Despachar</h2>
-          <p class="legenda mb-0">A fila fica em ordem de pontos. Ao clicar em Despachar, o primeiro técnico livre vai para a ocorrência.
-            Quando ele termina, a ocorrência é concluída e ele fica livre de novo.</p>
-        </div></div>
-        <div class="col-md-6 col-xl-3"><div class="cartao borda-roxa">
-          <div class="passo-numero" style="background: var(--roxo)">4</div><h2>Acompanhar</h2>
-          <p class="legenda mb-0">O <b>Painel</b> mostra quantas ocorrências estão esperando, em atendimento e concluídas,
-            e quais tipos e prédios aparecem mais. É daí que a gestão tira as decisões.</p>
-        </div></div>
-      </div>
-
-      <div class="row g-3 mb-3">
-        <div class="col-lg-6"><div class="cartao borda-laranja">
+      <div class="row g-4">
+        <div class="col-lg-6"><div class="chapa">
           <h2>Como a prioridade é calculada</h2>
-          <p class="legenda">É uma soma simples. O tipo do problema dá a base e duas perguntas somam pontos extras.</p>
-          <table class="table">
-            <tr><td>Passageiro preso</td><td class="text-end fw-bold">90</td></tr>
-            <tr><td>Falta de energia</td><td class="text-end fw-bold">70</td></tr>
-            <tr><td>Falha técnica</td><td class="text-end fw-bold">50</td></tr>
-            <tr><td>Solicitação do cliente</td><td class="text-end fw-bold">20</td></tr>
-            <tr class="table-danger"><td>Alguém passando mal</td><td class="text-end fw-bold">+30</td></tr>
-            <tr class="table-warning"><td>Elevador parado</td><td class="text-end fw-bold">+10</td></tr>
+          <p class="legenda mb-1">O tipo do problema dá a base. Duas perguntas somam pontos extras.</p>
+          <table class="tabela-pontos">
+            <tr><td>Passageiro preso</td><td>90</td></tr>
+            <tr><td>Falta de energia</td><td>70</td></tr>
+            <tr><td>Falha técnica</td><td>50</td></tr>
+            <tr><td>Solicitação do cliente</td><td>20</td></tr>
+            <tr class="extra"><td>Alguém passando mal</td><td>+30</td></tr>
+            <tr class="extra parado"><td>Elevador parado</td><td>+10</td></tr>
           </table>
-          <p class="mb-2">
-            <span class="nivel Crítica">Crítica: 90+</span>
-            <span class="nivel Alta">Alta: 60+</span>
-            <span class="nivel Média">Média: 40+</span>
+          <div class="escala">
+            <span class="nivel Crítica">Crítica: 90 ou mais</span>
+            <span class="nivel Alta">Alta: 60 ou mais</span>
+            <span class="nivel Média">Média: 40 ou mais</span>
             <span class="nivel Baixa">Baixa: menos de 40</span>
-          </p>
-          <p class="legenda mb-0"><b>Exemplo:</b> falta de energia (70) com alguém passando mal (+30) e elevador parado (+10) dá 110 pontos: Crítica.
-            <b>Por quê?</b> Risco à saúde vem sempre primeiro, e um elevador parado afeta o prédio todo.</p>
+          </div>
+          <p class="legenda mb-0"><b>Exemplo:</b> falta de energia (70) com alguém passando mal (+30) e elevador parado (+10) dá 110 pontos, nível Crítica.
+            Risco à saúde vem sempre primeiro, e um elevador parado afeta o prédio todo.</p>
         </div></div>
 
-        <div class="col-lg-6"><div class="cartao borda-vermelha">
-          <h2>E quando alguém fica preso?</h2>
-          <p class="legenda">Esse é o caso que mais assusta. Por isso é o único que o sistema percebe sozinho, sem ninguém ligar:</p>
-          <ol>
-            <li>Os sensores percebem que o elevador parou entre andares, com a porta fechada e gente dentro.</li>
+        <div class="col-lg-6"><div class="chapa chapa-escura">
+          <h2>Quando alguém fica preso</h2>
+          <p class="legenda">É o caso que mais assusta, e o único que o sistema percebe sozinho, sem ninguém ligar.</p>
+          <ol class="lista-preso">
+            <li>Os sensores percebem o elevador parado entre andares, com a porta fechada e gente dentro.</li>
             <li>A ocorrência é aberta como Crítica e um técnico livre é chamado na hora.</li>
-            <li>O porteiro recebe um alerta, e a cabine fala com os passageiros: a ajuda já está vindo.</li>
-            <li>Se o porteiro não atende, a cabine continua respondendo, com frases prontas para cada dúvida.</li>
-            <li>Se alguém disser que está passando mal, a prioridade sobe e uma pessoa assume a conversa.</li>
+            <li>O porteiro recebe um alerta e a cabine avisa os passageiros que a ajuda está vindo.</li>
+            <li>Se o porteiro não atende, a cabine continua respondendo com frases prontas para cada dúvida.</li>
+            <li>Se alguém diz que está passando mal, a prioridade sobe e uma pessoa assume a conversa.</li>
           </ol>
-          <p class="legenda mb-0">As respostas da cabine são regras com palavras-chave, não inteligência artificial.
-            Uma IA de verdade poderia entrar nesse ponto no futuro.</p>
+          <p class="legenda mb-0">As respostas da cabine são regras com palavras-chave, não inteligência artificial. Uma IA de verdade poderia entrar nesse ponto no futuro.</p>
         </div></div>
       </div>
 
-      <div class="cartao borda-roxa">
+      <div class="roteiro">
         <h2>Teste em 1 minuto</h2>
-        <ol class="mb-0">
+        <ol>
           <li>Em <b>Ocorrências</b>, escolha "Falta de energia", marque "Alguém passando mal" e veja a prioridade virar Crítica.</li>
           <li>Clique em <b>Registrar</b>: ela vai para o topo da fila. Clique em <b>Despachar</b> para mandar um técnico.</li>
           <li>Em <b>Passageiro preso</b>, simule um travamento e use as falas prontas para conversar.</li>
@@ -236,29 +466,28 @@
         </ol>
       </div>
 
-      <p class="rodape mt-3">Feito com HTML, CSS, Bootstrap e JavaScript. A mesma lógica também roda em Python, no terminal.</p>
+      <p class="rodape">Feito com HTML, CSS, Bootstrap e JavaScript. A mesma lógica também roda em Python, no terminal. Challenge 2026, FIAP e OTIS.</p>
     </section>
 
     <!-- ================= TELA 2: OCORRÊNCIAS ================= -->
     <section id="ocorrencias" class="tela d-none">
-      <div class="intro">
+      <div class="titulo-secao">
         <h2>Ocorrências</h2>
-        <p>À esquerda você registra um problema novo e já vê quantos pontos ele vale. À direita fica a fila, da mais urgente para a menos urgente.
-          Clique em <b>Despachar</b> para mandar o primeiro técnico livre e em <b>Concluir</b> quando o atendimento terminar.</p>
+        <p>Registre um problema à esquerda e veja quantos pontos ele vale. A fila à direita fica em ordem de urgência.</p>
       </div>
-      <div class="row g-3">
-        <div class="col-lg-4"><div class="cartao borda-verde">
+      <div class="row g-4">
+        <div class="col-lg-4"><div class="chapa">
           <h2>Nova ocorrência</h2>
           <form id="formulario">
             <label class="form-label" for="predio">Prédio</label>
-            <select class="form-select mb-2" id="predio">
+            <select class="form-select mb-3" id="predio">
               <option>Ed. Aurora</option>
               <option>Ed. Solar</option>
               <option>Shopping Central</option>
             </select>
 
             <label class="form-label" for="elevador">Elevador e andar</label>
-            <div class="d-flex gap-2 mb-2">
+            <div class="d-flex gap-2 mb-3">
               <select class="form-select" id="elevador"><option>A</option><option>B</option><option>C</option></select>
               <input class="form-control" id="andar" placeholder="Andar" required>
             </div>
@@ -286,7 +515,7 @@
           </form>
         </div></div>
 
-        <div class="col-lg-8"><div class="cartao borda-laranja">
+        <div class="col-lg-8"><div class="chapa">
           <h2>Fila de atendimento</h2>
           <p class="legenda">A mais urgente fica em cima. Técnicos livres: <b id="livres"></b></p>
           <div class="table-responsive">
@@ -301,34 +530,39 @@
 
     <!-- ================= TELA 3: PAINEL ================= -->
     <section id="painel" class="tela d-none">
-      <div class="intro" style="border-left-color: var(--roxo)">
+      <div class="titulo-secao">
         <h2>Painel da gestão</h2>
-        <p>Um resumo para quem decide. Os números mudam sozinhos sempre que uma ocorrência é registrada, despachada ou concluída.
-          As barras mostram quais problemas e quais prédios aparecem mais: é ali que vale investir em manutenção preventiva.</p>
+        <p>Os números mudam sozinhos a cada ocorrência registrada, despachada ou concluída.</p>
       </div>
-      <div class="row g-3 mb-3" id="numeros"></div>
-      <div class="row g-3">
-        <div class="col-md-6"><div class="cartao borda-laranja"><h2>Por tipo</h2><div id="por-tipo"></div></div></div>
-        <div class="col-md-6"><div class="cartao borda-roxa"><h2>Por prédio</h2><div id="por-predio"></div></div></div>
+      <div class="row g-3 mb-4" id="numeros"></div>
+      <div class="row g-4">
+        <div class="col-md-6"><div class="chapa"><h2>Por tipo</h2><div id="por-tipo"></div></div></div>
+        <div class="col-md-6"><div class="chapa"><h2>Por prédio</h2><div id="por-predio"></div></div></div>
       </div>
+      <p class="legenda mt-3">As barras mostram quais problemas e quais prédios aparecem mais: é ali que vale investir em manutenção preventiva.</p>
     </section>
 
     <!-- ================= TELA 4: PASSAGEIRO PRESO ================= -->
     <section id="preso" class="tela d-none">
-      <div class="intro" style="border-left-color: var(--vermelho)">
+      <div class="faixa-risco" aria-hidden="true"></div>
+      <div class="titulo-secao">
         <h2>Passageiro preso</h2>
-        <p>Simule um elevador travando. Depois de 3 segundos parado, o sistema abre a ocorrência sozinho, chama um técnico e começa a falar com os passageiros.
-          Escolha se o porteiro atende e use os botões para fazer a conversa. Quando terminar, clique em <b>Técnico chegou</b>.</p>
+        <p>Simule um travamento. Depois de 3 segundos parado, o sistema abre a ocorrência sozinho, chama um técnico e começa a falar com os passageiros.
+          Escolha se o porteiro atende e use os botões para conversar. No fim, clique em <b>Técnico chegou</b>.</p>
       </div>
-      <div class="row g-3">
-        <div class="col-lg-4"><div class="cartao borda-vermelha text-center">
-          <h2>Elevador A · Ed. Aurora</h2>
-          <div class="cabine" id="cabine"></div>
+      <div class="row g-4">
+        <div class="col-lg-4"><div class="chapa text-center">
+          <h2>Elevador A, Ed. Aurora</h2>
+          <div class="poco" aria-hidden="true">
+            <div class="visor-led"><div class="andar"></div></div>
+            <div class="cabine" id="cabine"><div class="porta"></div><div class="porta"></div></div>
+            <div class="soleira"></div>
+          </div>
           <p class="fw-semibold" id="estado">Funcionando normalmente</p>
           <button class="btn btn-danger w-100" id="botao-travar" onclick="travarElevador()">Simular elevador travado</button>
 
           <div id="botoes-porteiro" class="d-none mt-3">
-            <p class="legenda mb-2">O porteiro recebeu o alerta:</p>
+            <p class="legenda mb-2 mx-auto">O porteiro recebeu o alerta:</p>
             <button class="btn btn-success btn-sm" onclick="porteiroAtende()">Porteiro atende</button>
             <button class="btn btn-outline-secondary btn-sm" onclick="porteiroNaoAtende()">Não atende</button>
           </div>
@@ -336,26 +570,26 @@
           <button class="btn btn-primary w-100 mt-3 d-none" id="botao-tecnico" onclick="tecnicoChegou()">Técnico chegou</button>
         </div></div>
 
-        <div class="col-lg-8"><div class="cartao">
+        <div class="col-lg-8"><div class="chapa">
           <h2>Conversa na cabine</h2>
-          <div class="conversa mb-3" id="conversa">
-            <p class="text-center text-secondary mt-5">Clique em "Simular elevador travado" para começar.</p>
+          <div class="conversa" id="conversa">
+            <p class="text-center mt-5">Clique em "Simular elevador travado" para começar.</p>
           </div>
 
-          <div id="falas-passageiro" class="d-none">
-            <p class="legenda mb-1">O passageiro diz:</p>
-            <button class="btn btn-outline-secondary btn-sm mb-1" onclick="passageiroFala(this.textContent)">Não, estamos bem</button>
-            <button class="btn btn-outline-secondary btn-sm mb-1" onclick="passageiroFala(this.textContent)">Posso abrir a porta?</button>
-            <button class="btn btn-outline-secondary btn-sm mb-1" onclick="passageiroFala(this.textContent)">Vai demorar?</button>
-            <button class="btn btn-outline-secondary btn-sm mb-1" onclick="passageiroFala(this.textContent)">Estou com medo</button>
-            <button class="btn btn-outline-danger btn-sm mb-1" onclick="passageiroFala(this.textContent)">Meu amigo está passando mal</button>
+          <div id="falas-passageiro" class="d-none grupo-falas">
+            <p class="legenda">O passageiro diz:</p>
+            <button class="btn btn-outline-secondary btn-sm" onclick="passageiroFala(this.textContent)">Não, estamos bem</button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="passageiroFala(this.textContent)">Posso abrir a porta?</button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="passageiroFala(this.textContent)">Vai demorar?</button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="passageiroFala(this.textContent)">Estou com medo</button>
+            <button class="btn btn-outline-danger btn-sm" onclick="passageiroFala(this.textContent)">Meu amigo está passando mal</button>
           </div>
 
-          <div id="falas-porteiro" class="d-none mt-2">
-            <p class="legenda mb-1">O porteiro diz:</p>
-            <button class="btn btn-outline-success btn-sm mb-1" onclick="porteiroFala(this.textContent)">Estou aqui. O técnico já está vindo.</button>
-            <button class="btn btn-outline-success btn-sm mb-1" onclick="porteiroFala(this.textContent)">Não forcem a porta, por favor.</button>
-            <button class="btn btn-outline-success btn-sm mb-1" onclick="porteiroFala(this.textContent)">Já chamei o socorro médico.</button>
+          <div id="falas-porteiro" class="d-none grupo-falas">
+            <p class="legenda">O porteiro diz:</p>
+            <button class="btn btn-outline-success btn-sm" onclick="porteiroFala(this.textContent)">Estou aqui. O técnico já está vindo.</button>
+            <button class="btn btn-outline-success btn-sm" onclick="porteiroFala(this.textContent)">Não forcem a porta, por favor.</button>
+            <button class="btn btn-outline-success btn-sm" onclick="porteiroFala(this.textContent)">Já chamei o socorro médico.</button>
           </div>
         </div></div>
       </div>
@@ -688,6 +922,32 @@
 
     atualizarPrevia();
     atualizarTelas();
+  </script>
+  <script>
+    // Animação só de apresentação no topo da página: o elevador sobe e trava entre o 4º e o 5º andar.
+    (function () {
+      const visor = document.getElementById("hero-visor");
+      const andar = document.getElementById("hero-andar");
+      const seta = document.getElementById("hero-seta");
+      const status = document.getElementById("hero-status");
+      const subir = document.getElementById("hero-subir");
+      const legenda = document.getElementById("hero-legenda");
+      function travar() {
+        seta.textContent = "";
+        andar.textContent = "4|5";
+        status.textContent = "parado, porta fechada";
+        visor.classList.add("alarme");
+        subir.classList.remove("aceso");
+        legenda.textContent = "Ocorrência aberta sozinha. Portaria e técnico avisados.";
+      }
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { travar(); return; }
+      let atual = 1;
+      const passo = setInterval(function () {
+        atual++;
+        andar.textContent = atual;
+        if (atual === 4) { clearInterval(passo); setTimeout(travar, 900); }
+      }, 800);
+    })();
   </script>
 </body>
 </html>

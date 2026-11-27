@@ -11,9 +11,3 @@ __pycache__/
 
 # Versão antiga do projeto, guardada só para consulta
 _antigo/
-
-# Notas pessoais de contexto (não vão para o GitHub)
-CONTEXTO-COWORK.md
-
-# Pasta criada pelo app do Claude (não é do projeto)
-Claude outputs/
